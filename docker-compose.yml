@@ -1,6 +1,6 @@
 x-common: &common
   build: .
-  image: project3-training:local
+  image: ftml-training:local
   environment:
     OPENBLAS_NUM_THREADS: '1'
     OMP_NUM_THREADS: '1'

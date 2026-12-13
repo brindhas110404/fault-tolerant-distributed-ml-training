@@ -43,7 +43,7 @@ def evaluate(state, dataset, data_dir):
     return dict(test_samples=len(X), test_loss=total_loss / len(X), test_accuracy=correct / len(X))
 
 
-def run(dataset='digits', steps=20, repeats=3, batch_size=64, output=None, workers=(1, 2, 4), image='project3-training:local'):
+def run(dataset='digits', steps=20, repeats=3, batch_size=64, output=None, workers=(1, 2, 4), image='ftml-training:local'):
     root = Path(__file__).resolve().parents[1]
     rows = []
     if not workers or workers[0] != 1:
@@ -124,6 +124,6 @@ if __name__ == '__main__':
     parser.add_argument('--batch-size', type=int, default=64)
     parser.add_argument('--out')
     parser.add_argument('--workers', nargs='+', type=int, default=[1, 2, 4])
-    parser.add_argument('--image', default='project3-training:local')
+    parser.add_argument('--image', default='ftml-training:local')
     args = parser.parse_args()
     run(args.dataset, args.steps, args.repeats, args.batch_size, args.out, args.workers, args.image)

@@ -1,6 +1,6 @@
 # Distributed ML training with NumPy, gRPC, and Docker
 
-Final verified results: **2.83× speedup, 94.3% efficiency**, maximum **3.41s heartbeat detection**, and **1,000/1,000 fault-campaign completions after recovery**. See [FINAL_REPORT.md](FINAL_REPORT.md) for workload and test conditions.
+Final verified results: **2.83× speedup, 94.3% efficiency**, maximum **3.41s heartbeat detection**, **200/200 injected faults recovered** (1,000/1,000 operations completed), and a maximum parameter error of **7.77e-16** against a serial reference. See [FINAL_REPORT.md](FINAL_REPORT.md) for workload and test conditions.
 
 A synchronous data-parallel training system with a NumPy MLP, fused Ring-AllReduce,
 coordinator-controlled steps, checkpoint rollback, and worker recovery. Supports the
@@ -21,10 +21,6 @@ docker compose up --build -d
 docker compose down
 ```
 
-The existing local environment is `project3/bin/python`. Because the project folder
-was moved, invoke that executable directly instead of relying on old activation
-scripts or the old `/Users/brindha/Desktop/DS` path.
-
 `--batch-size` is the **global batch size**, divided across active workers. It must
 be at least the active worker count and must remain fixed for a checkpoint lineage.
 Uneven shards are weighted by sample count. Worker IDs stay stable after failure;
@@ -38,9 +34,9 @@ are 50060–50063.
 ## CIFAR-10
 
 ```sh
-project3/bin/python -m worker.prepare_cifar --data-dir data
+.venv/bin/python -m worker.prepare_cifar --data-dir data
 DATASET=cifar10 docker compose up --build -d
-project3/bin/python -m client.train_cluster --steps 100 --batch-size 64 --out results/cifar10_training.json
+.venv/bin/python -m client.train_cluster --steps 100 --batch-size 64 --out results/cifar10_training.json
 docker compose exec worker0 python -m experiments.evaluate_cluster --dataset cifar10
 docker compose down
 ```
@@ -92,9 +88,9 @@ AllReduce state is cleared at the next configured attempt.
 ## Validation
 
 ```sh
-PYTHONDONTWRITEBYTECODE=1 project3/bin/python -m pytest -q -p no:cacheprovider --junitxml=results/tests.xml
-OPENBLAS_NUM_THREADS=1 project3/bin/python -m experiments.fault_validation --operations 1000
-project3/bin/python -m experiments.docker_recovery
+PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider --junitxml=results/tests.xml
+OPENBLAS_NUM_THREADS=1 .venv/bin/python -m experiments.fault_validation --operations 1000
+.venv/bin/python -m experiments.docker_recovery
 ```
 
 The fault campaign uses four in-process workers communicating through real
@@ -109,9 +105,9 @@ checks survivor completion, rejoins the worker, and restarts the coordinator.
 ## Real scaling measurements
 
 ```sh
-docker build -t project3-training:local .
-OPENBLAS_NUM_THREADS=1 project3/bin/python -m experiments.docker_benchmark --dataset digits --steps 30 --repeats 3
-OPENBLAS_NUM_THREADS=1 project3/bin/python -m experiments.docker_benchmark --dataset cifar10 --steps 30 --repeats 3
+docker build -t ftml-training:local .
+OPENBLAS_NUM_THREADS=1 .venv/bin/python -m experiments.docker_benchmark --dataset digits --steps 30 --repeats 3
+OPENBLAS_NUM_THREADS=1 .venv/bin/python -m experiments.docker_benchmark --dataset cifar10 --steps 30 --repeats 3
 ```
 
 Each run uses separate Docker containers for one coordinator and 1, 2, or 4 workers
@@ -148,10 +144,9 @@ of distributed performance**. Use the Docker benchmark for current results.
   retry an uncertain entire StartTraining call as if it were idempotent; inspect
   the checkpoint/run state first.
 
-The exact Docker dependency snapshot is in `requirements.lock.txt`. The original
-source backup is in `backups/before-upgrade-2026-09-26.tar.gz`.
+The exact Docker dependency snapshot is in `requirements.lock.txt`.
 
-See [STATUS.md](STATUS.md) for measured results from this implementation.
+See [FINAL_REPORT.md](FINAL_REPORT.md) for measured results from this implementation.
 
 
 ## Final heartbeat and three-worker validation
@@ -174,10 +169,10 @@ checkpoints remain mandatory for initial setup and recovery; disk durability and
 commit checks were retained. Benchmark reports include phase-level timing.
 
 ```sh
-project3/bin/python -m experiments.heartbeat_validation
-project3/bin/python -m experiments.fault_validation --workers 3 --operations 1000 --out results/fault_validation_3workers.json
-project3/bin/python -m experiments.docker_benchmark --dataset cifar10 --workers 1 3 --steps 30 --repeats 3 --out results/three_worker_after.json
-project3/bin/python -m experiments.docker_benchmark --dataset cifar10 --workers 1 3 --batch-size 8192 --steps 10 --repeats 3 --out results/three_worker_compute_heavy.json
+.venv/bin/python -m experiments.heartbeat_validation
+.venv/bin/python -m experiments.fault_validation --workers 3 --operations 1000 --out results/fault_validation_3workers.json
+.venv/bin/python -m experiments.docker_benchmark --dataset cifar10 --workers 1 3 --steps 30 --repeats 3 --out results/three_worker_after.json
+.venv/bin/python -m experiments.docker_benchmark --dataset cifar10 --workers 1 3 --batch-size 8192 --steps 10 --repeats 3 --out results/three_worker_compute_heavy.json
 ```
 
 Reliability is defined as numerically correct completion of a logical optimizer
